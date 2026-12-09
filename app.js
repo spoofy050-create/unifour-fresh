@@ -7,8 +7,8 @@ function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function
 
 /* ---------- reference tables ---------- */
 var PROD = [["all", "Everything"], ["veg", "Vegetables"], ["fruit", "Fruit and berries"], ["meat", "All meat"], ["beef", "Beef"], ["pork", "Pork"], ["poultry", "Chicken and poultry"], ["lamb", "Lamb and goat"], ["eggs", "Eggs"], ["dairy", "Milk and cheese"], ["honey", "Honey"], ["mushrooms", "Mushrooms"], ["seafood", "Seafood"], ["flowers", "Flowers"], ["pantry", "Bread, jams, grits"], ["drinks", "Drinks"]];
-var TYPE = [["all", "All"], ["open", "Open today"], ["stand", "Farm stands"], ["market", "Farmers markets"], ["upick", "U-pick"], ["csa", "CSA boxes"], ["online", "Order online"], ["hfm", "At Hickory market"], ["store", "Local stores"], ["eat", "Restaurants"], ["maker", "Food makers"], ["appt", "By appointment"]];
-var KLABEL = { stand: "Farm stand", market: "Farmers market", upick: "U-pick", csa: "CSA", online: "Order online", hfm: "At Hickory Farmers Market", store: "Store", eat: "Restaurant", maker: "Food maker", appt: "By appointment", mine: "Added by you" };
+var TYPE = [["all", "All"], ["open", "Open today"], ["stand", "Farm stands"], ["market", "Farmers markets"], ["upick", "U-pick"], ["csa", "CSA boxes"], ["online", "Order online"], ["preorder", "Pre-order"], ["hfm", "At Hickory market"], ["store", "Local stores"], ["eat", "Restaurants"], ["maker", "Food makers"], ["appt", "By appointment"]];
+var KLABEL = { stand: "Farm stand", market: "Farmers market", upick: "U-pick", csa: "CSA", online: "Order online", preorder: "Pre-order", hfm: "At Hickory Farmers Market", store: "Store", eat: "Restaurant", maker: "Food maker", appt: "By appointment", mine: "Added by you" };
 var PLABEL = {}; PROD.forEach(function (p) { PLABEL[p[0]] = p[1]; });
 var MEAT = ["beef", "pork", "poultry", "lamb"];
 var INK = "#0e1f17";
@@ -44,6 +44,7 @@ function miles(a, b) { var R = 3958.8, r = Math.PI / 180, dl = (b[0] - a[0]) * r
 function slugify(s) { return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
 function toast(msg) { var t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { t.hidden = true; }, 2600); }
 var IC = {
+  bag: '<path d="M5 8h14l-1.200 12H6.200z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>', chat: '<path d="M4 5h16v11H9l-5 4z"/>', mail: '<rect x="3.500" y="5.500" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>', truck: '<path d="M3 6h11v10H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.500" r="1.800"/><circle cx="17.500" cy="17.500" r="1.800"/>', box: '<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/>', car: '<path d="M5 16V12l2-5h10l2 5v4"/><path d="M3.500 12h17v4h-17z"/><circle cx="7.500" cy="17" r="1.600"/><circle cx="16.500" cy="17" r="1.600"/>', tent: '<path d="M4 9l1.500-5h13L20 9"/><path d="M4 9a2.700 2.700 0 0 0 5.300 0 2.700 2.700 0 0 0 5.400 0A2.700 2.700 0 0 0 20 9"/><path d="M5.500 11.500V20h13v-8.500"/>',
   home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', list: '<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>', map: '<path d="M12 21s7-6.200 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>',
   week: '<rect x="4" y="5" width="16" height="15" rx="2.500"/><path d="M4 10h16M8.500 3v4M15.500 3v4"/>', run: '<circle cx="6" cy="18" r="2.500"/><circle cx="18" cy="6" r="2.500"/><path d="M8.500 18H14a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h5.500"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', check: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', back: '<path d="M14.500 5.500L8 12l6.500 6.500"/>',
@@ -97,11 +98,41 @@ function initial(f) { return esc(f.n.replace(/^The /, "").charAt(0).toUpperCase(
 function lab(f) { return '<span class="lab" style="--c:' + f.col + ';--t:' + f.tx + '"><span>' + initial(f) + '</span></span>'; }
 function pill(f) { if (U.flag[f.n]) return '<span class="pill">You marked this closed or wrong</span>'; return f.st ? '<span class="pill ' + f.st.code + '">' + f.st.label + '</span>' : ''; }
 function stars(f) { var r = RAT[f.id]; return r ? '<span class="stars">★ ' + r.avg.toFixed(1) + ' (' + r.n + ')</span>' : ''; }
+/* ---------- how to get it ---------- */
+function digits(s) { return String(s || "").replace(/\D/g, ""); }
+function howTo(f) {
+  var out = [], hfm = BYNAME["Hickory Farmers Market"];
+  (f.how || []).forEach(function (h) {
+    if (h.m === "online") out.push({ s: "Order online", ic: "bag", t: "Order online", d: h.n, href: h.url, b: h.btn || "Open their shop", ext: 1, hot: 1 });
+    else if (h.m === "ship") out.push({ s: "Ships to you", ic: "box", t: "Order online, shipped to you", d: h.n, href: h.url, b: h.btn || "Open their shop", ext: 1, hot: 1 });
+    else if (h.m === "preorder") out.push({ s: "Pre-order", ic: h.via === "email" ? "mail" : h.via === "text" ? "chat" : "phone", t: "Pre-order by " + (h.via === "email" ? "email" : h.via === "text" ? "text" : "phone"), d: h.n, href: (h.via === "email" ? "mailto:" + h.to : h.via === "text" ? "sms:" + digits(h.to) : "tel:" + digits(h.to)), b: (h.via === "email" ? "Email " : h.via === "text" ? "Text " : "Call ") + h.to, hot: 1 });
+    else if (h.m === "deliver") out.push({ s: "Delivers", ic: "truck", t: "Delivery", d: h.n, href: "tel:" + digits(h.to), b: "Call " + h.to, hot: 1 });
+    else if (h.m === "csa") out.push({ s: "CSA", ic: "box", t: "Join their CSA", d: h.n, href: h.url, b: h.btn || "See the CSA", ext: 1 });
+  });
+  var has = function (m) { return (f.how || []).some(function (h) { return h.m === m; }); };
+  if (f.k.indexOf("csa") >= 0 && !has("csa")) out.push({ s: "CSA", ic: "box", t: "Join their CSA", d: "They sell a CSA share: you pay up front and get a regular box. Ask them for this season's details.", href: f.w || (f.ph ? "tel:" + digits(f.ph) : ""), b: f.w ? "Their website" : f.ph ? "Call " + f.ph : "", ext: !!f.w });
+  if (f.k.indexOf("hfm") >= 0 && hfm) out.push({ s: "At Hickory market", ic: "tent", t: "Buy at the Hickory Farmers Market", d: "They sell at the market downtown under the sails. Market hours: " + hfm.h + ".", href: "#farm-" + hfm.id, b: "Market details" });
+  var walk = f.k.filter(function (k) { return ["stand", "store", "upick", "market", "eat"].indexOf(k) >= 0; });
+  if (walk.length) {
+    var eat = f.k.indexOf("eat") >= 0, up = f.k.indexOf("upick") >= 0;
+    out.push({ s: eat ? "Eat in" : up ? "Pick your own" : "Walk in", ic: "car", t: eat ? "Go eat there" : up ? "Drive there and pick your own" : f.k.indexOf("market") >= 0 ? "Go to the market" : "Drive there and shop", d: f.h ? "Hours: " + f.h + "." + (f.a ? " Address: " + f.a + "." : " No street address is listed, so call for directions.") : "No set hours are listed. Call before you drive out.", href: "https://www.google.com/maps/dir/?api=1&destination=" + dest(f), b: "Directions", ext: 1 });
+  }
+  if (f.k.indexOf("appt") >= 0) out.push({ s: "By appointment", ic: "phone", t: "Buy by appointment", d: "Call to set a time to pick up at the farm.", href: f.ph ? "tel:" + digits(f.ph) : f.w || "", b: f.ph ? "Call " + f.ph : "Contact them", ext: !f.ph });
+  if (!out.length) out.push({ s: "Call first", ic: "phone", t: "Contact them to buy", d: "No shop, stand or set hours are listed. " + (f.ph ? "Call to ask how to buy." : "Message them through their page to ask how to buy."), href: f.ph ? "tel:" + digits(f.ph) : f.w || "", b: f.ph ? "Call " + f.ph : "Their page", ext: !f.ph });
+  return out;
+}
+function howLine(f) { var seen = {}; return howTo(f).map(function (h) { return h.s; }).filter(function (x) { return seen[x] ? false : (seen[x] = 1); }).slice(0, 3).join(", "); }
+function howBox(f) {
+  return '<div class="hows">' + howTo(f).map(function (h) {
+    return '<div class="how' + (h.hot ? " hot" : "") + '"><span class="howic">' + ic(h.ic) + '</span><div class="howtx"><b>' + esc(h.t) + '</b><p>' + esc(h.d) + '</p>' +
+      (h.href ? '<a class="btn' + (h.hot ? " primary" : "") + '" href="' + esc(h.href) + '"' + (h.ext ? ' target="_blank" rel="noopener"' : '') + '>' + esc(h.b) + '</a>' : '') + '</div></div>';
+  }).join("") + '</div>';
+}
 function row(f) {
   var sv = !!U.saved[f.n];
   return '<div class="row' + (U.flag[f.n] ? " flagged" : "") + '"><a class="rowmain" href="#farm-' + f.id + '">' + lab(f) +
     '<span class="rtxt"><span class="rname">' + esc(f.n) + '</span><span class="rmeta">' + whereText(f) + ' ' + stars(f) + '</span>' +
-    '<span class="rkinds">' + f.k.slice(0, 3).map(function (k) { return KLABEL[k]; }).join(", ") + '</span>' + pill(f) + '</span></a>' +
+    '<span class="rkinds">' + esc(howLine(f)) + '</span>' + pill(f) + '</span></a>' +
     '<button type="button" class="addbtn" data-add="' + esc(f.n) + '" aria-pressed="' + sv + '" aria-label="' + (sv ? "Remove " : "Add ") + esc(f.n) + (sv ? " from my run" : " to my run") + '">' + ic(sv ? "check" : "plus") + '</button></div>';
 }
 
@@ -138,6 +169,9 @@ function vHome() {
     '<div class="searchwrap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/></svg><input class="search" id="homeq" type="search" placeholder="Search eggs, beef, blueberries, a town…" aria-label="Search" autocomplete="off"></div>';
   if (open.length) h += '<div class="pad sechead"><h2>Open today</h2><a href="#week">This week</a></div><div class="hscroll">' + open.slice(0, 12).map(function (f) {
     return '<a class="tile" href="#farm-' + f.id + '">' + lab(f) + '<b>' + esc(f.n) + '</b><small>' + whereText(f) + '</small><span class="pill ' + f.st.code + '">' + f.st.label + '</span></a>'; }).join("") + '</div>';
+  var ahead = ALL.filter(function (f) { return f.k.indexOf("online") >= 0 || f.k.indexOf("preorder") >= 0; }).sort(function (a, b) { return a.mi - b.mi; });
+  if (ahead.length) h += '<div class="pad sechead"><h2>Order ahead, skip the guesswork</h2><a href="#find" data-cat="type" data-v="online">See all</a></div><div class="hscroll">' + ahead.map(function (f) {
+    var m = howTo(f)[0]; return '<a class="tile" href="#farm-' + f.id + '">' + lab(f) + '<b>' + esc(f.n) + '</b><small>' + whereText(f) + '</small><span class="pill open">' + esc(m.s) + '</span></a>'; }).join("") + '</div>';
   h += '<div class="pad sechead"><h2>In season in ' + MN[NOW.getMonth()] + '</h2><a href="#season">Recipes</a></div><div class="chips">' + seasonNow.map(function (c) { return '<button type="button" class="chip" data-crop="' + esc(c[0]) + '" data-p="' + c[1] + '">' + esc(c[0]) + '</button>'; }).join("") + '</div>';
   h += '<div class="pad"><h2 class="sec">Shop by what you need</h2><div class="cats">' + cats.map(function (c) {
     var n = ALL.filter(function (f) { return c[1] === "prod" ? matchProd(f, c[2]) : f.k.indexOf(c[2]) >= 0; }).length, col = COL[c[3]];
@@ -189,13 +223,15 @@ function vFarm(id) {
   var onMenu = ALL.filter(function (x) { return x.buys && x.buys.indexOf(f.n) >= 0; });
   var h = '<div class="dhead" style="--c:' + f.col + ';--t:' + f.tx + '"><a class="back" href="#find" data-act="back">' + ic("back").replace("<svg", '<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"') + 'Back</a><h1>' + esc(f.n) + '</h1><p class="kline">' + whereText(f) + '</p></div><div class="pad">';
   h += '<div class="dmeta">' + pill(f) + stars(f) + f.k.map(function (k) { return '<span class="tag">' + KLABEL[k] + '</span>'; }).join("") + '</div>';
-  h += '<div class="acts"><a class="btn hot" href="https://www.google.com/maps/dir/?api=1&destination=' + dest(f) + '" target="_blank" rel="noopener">' + ic("nav") + 'Directions</a>';
+  var shop = (f.how || []).filter(function (x) { return x.m === "online" || x.m === "ship"; })[0];
+  h += '<div class="acts">' + (shop ? '<a class="btn hot" href="' + esc(shop.url) + '" target="_blank" rel="noopener">' + ic("bag") + 'Order online</a>' : '') + '<a class="btn' + (shop ? '' : ' hot') + '" href="https://www.google.com/maps/dir/?api=1&destination=' + dest(f) + '" target="_blank" rel="noopener">' + ic("nav") + 'Directions</a>';
   if (f.ph) h += '<a class="btn" href="tel:' + esc(f.ph.replace(/\D/g, "")) + '">' + ic("phone") + esc(f.ph) + '</a>';
-  if (f.w && /^https?:\/\//.test(f.w)) h += '<a class="btn" href="' + esc(f.w) + '" target="_blank" rel="noopener">' + ic("web") + (f.k.indexOf("online") >= 0 ? "Order online" : /usdalocalfoodportal/.test(f.w) ? "USDA listing" : /facebook|instagram|etsy/.test(f.w) ? "Their page" : "Website") + '</a>';
+  if (f.w && /^https?:\/\//.test(f.w)) h += '<a class="btn" href="' + esc(f.w) + '" target="_blank" rel="noopener">' + ic("web") + (/usdalocalfoodportal/.test(f.w) ? "USDA listing" : /facebook|instagram|etsy/.test(f.w) ? "Their page" : "Website") + '</a>';
   h += '<button type="button" class="btn' + (sv ? "" : " primary") + '" data-add="' + esc(f.n) + '" data-rerender="1" aria-pressed="' + sv + '">' + ic(sv ? "check" : "plus") + (sv ? "In my run" : "Add to my run") + '</button>' +
     '<button type="button" class="btn" data-act="share" data-id="' + f.id + '" aria-label="Share this place">' + ic("share") + 'Share</button></div>';
   h += '<p class="lede" style="margin-top:16px;font-size:1.05rem">' + esc(f.d) + '</p>';
-  h += '<dl class="facts">' + (f.h ? '<dt>Hours</dt><dd>' + esc(f.h) + '</dd>' : '') + (f.a ? '<dt>Address</dt><dd>' + esc(f.a) + '</dd>' : '') + (f.p.length ? '<dt>Sells</dt><dd>' + f.p.map(function (p) { return PLABEL[p]; }).join(", ") + '</dd>' : '') + '</dl>';
+  h += '<h2 class="sec">How to get it</h2>' + howBox(f);
+  h += '<h2 class="sec">Details</h2><dl class="facts">' + (f.h ? '<dt>Hours</dt><dd>' + esc(f.h) + '</dd>' : '') + (f.a ? '<dt>Address</dt><dd>' + esc(f.a) + '</dd>' : '') + (f.p.length ? '<dt>Sells</dt><dd>' + f.p.map(function (p) { return PLABEL[p]; }).join(", ") + '</dd>' : '') + '</dl>';
   var cal = (f.k.indexOf("market") < 0 ? [] : f.o || []).map(function (r, i) { return r.s && r.d ? '<button type="button" class="btn" data-ics="' + f.id + '" data-r="' + i + '">' + ic("week") + 'Add ' + r.d.map(function (d) { return DN[d].slice(0, 3); }).join(", ") + ' ' + clock(r.s) + ' to ' + clock(r.e) + ' to my calendar</button>' : ''; }).join("");
   if (cal) h += '<div class="acts" style="margin-top:12px">' + cal + '</div>';
   if (f.buys && f.buys.length) h += '<h2 class="sec">Buys from</h2><div class="rows">' + f.buys.map(function (n) { return BYNAME[n] ? row(BYNAME[n]) : ''; }).join("") + '</div>';

@@ -37,6 +37,9 @@ Each place: `n` name, `id` web-safe id (do not change once reviews exist), `t` t
 (veg, fruit, beef, pork, poultry, lamb, eggs, dairy, honey, mushrooms, seafood, flowers, pantry, drinks), `d` description, `h` hours text,
 `o` schedule rules like `{"d":[6],"m":[5,8],"s":"8:00","e":"12:00"}` (d = days, 0 is Sunday; m = first and last month; s and e = start and end),
 `ph` phone, `w` website, `buys` names of listed farms a restaurant buys from.
+`how` ways to order ahead, shown under How to get it, e.g. `[{"m":"online","url":"https://...","n":"Order by Thursday, pick up Saturday."}]`.
+`m` can be `online` (their shop), `ship` (shop that mails it), `preorder` (add `via`: text, call or email, and `to`: the number or address), `deliver` (with `via` and `to`) or `csa` (with `url`).
+Walk-in, market, appointment and call-first options are filled in automatically from `k`, `h` and `ph`.
 After editing, bump `VERSION` in `sw.js`.
 
 ## Good to know before a public launch
